@@ -8,6 +8,8 @@
 
 🔗 **Abra o painel:** https://m100-rose.github.io/painel-m1000/
 
+![Print do Painel M-1000: visão geral com tarefas, foco, hábitos e saldo do mês](prints/painel.png)
+
 ## 🧩 Áreas do painel
 
 | Aba | O que faz |
