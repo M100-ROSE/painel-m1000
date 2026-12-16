@@ -155,3 +155,47 @@ export function resumoFinancas(
     porMes,
   }
 }
+
+export interface DespesaPorCategoria {
+  categoria: string
+  /** Soma das saídas da categoria, em centavos. */
+  valorCentavos: number
+  /** Participação no total de despesas (0–100, uma casa decimal). */
+  percentual: number
+}
+
+export interface DespesasPorCategoria {
+  categorias: DespesaPorCategoria[]
+  /** Total de despesas consideradas, em centavos. */
+  totalCentavos: number
+}
+
+/**
+ * Agrega apenas as despesas (saídas > 0) por categoria, da maior para a menor
+ * (desempate alfabético pt-BR). `opcoes.mes` ('yyyy-mm') restringe o período.
+ * Função pura: é a única fonte do gráfico de despesas — cards e gráfico
+ * derivam dos mesmos lançamentos, sem números duplicados na UI.
+ */
+export function despesasPorCategoria(
+  transacoes: Transacao[],
+  opcoes: { mes?: string } = {},
+): DespesasPorCategoria {
+  const mapa = new Map<string, number>()
+  for (const t of transacoes) {
+    if (t.tipo !== 'saida' || t.valorCentavos <= 0) continue
+    if (opcoes.mes && !t.data.startsWith(opcoes.mes)) continue
+    const categoria = t.categoria.trim() || 'outros'
+    mapa.set(categoria, (mapa.get(categoria) ?? 0) + t.valorCentavos)
+  }
+
+  const totalCentavos = [...mapa.values()].reduce((soma, valor) => soma + valor, 0)
+  const categorias = [...mapa.entries()]
+    .map(([categoria, valorCentavos]) => ({
+      categoria,
+      valorCentavos,
+      percentual: totalCentavos > 0 ? Math.round((valorCentavos / totalCentavos) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.valorCentavos - a.valorCentavos || a.categoria.localeCompare(b.categoria, 'pt-BR'))
+
+  return { categorias, totalCentavos }
+}

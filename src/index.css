@@ -1,9 +1,21 @@
 @import "tailwindcss";
 
+/* Tailwind v4: dark: baseado na classe `.dark` no <html> (tema persistido),
+   em vez da media query padrão. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Segoe UI", system-ui, sans-serif;
 }
 
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
 body {
-  @apply bg-neutral-950 text-neutral-100 antialiased;
+  @apply bg-neutral-100 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
 }

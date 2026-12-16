@@ -10,6 +10,22 @@
 
 ![Print do Painel M-1000: visão geral com tarefas, foco, hábitos e saldo do mês](prints/painel.png)
 
+## ✨ Novidades
+
+- **🌙 Tema claro/escuro:** botão no cabeçalho alterna o tema, persiste a escolha em
+  `painel-m1000-tema` no `localStorage` e, na primeira visita, respeita
+  `prefers-color-scheme`. No Tailwind CSS v4, o `dark:` é baseado em classe
+  (`@custom-variant dark` em `src/index.css` + classe `.dark` no `<html>`), com
+  script inline no `index.html` para não piscar o tema errado ao carregar.
+- **💸 Gráfico de despesas por categoria:** barras horizontais (categoria, valor em
+  R$ e proporção do total) na Visão geral (mês atual) e em Finanças (mês do filtro).
+  Os dados vêm de `despesasPorCategoria` (`src/lib/financas.ts`), calculados dos
+  mesmos lançamentos dos cards — sem números duplicados. Acessível: resumo via
+  `role="img"`/`aria-label` e tabela `sr-only` equivalente, com estado vazio.
+- **🧪 Testes:** novos casos para a agregação por categoria (soma, ordenação,
+  total, filtro por mês) e para o toggle de tema (alterna a classe `dark` +
+  persiste), seguindo o setup atual (Vitest, sem novas dependências).
+
 ## 🧩 Áreas do painel
 
 | Aba | O que faz |
@@ -33,7 +49,7 @@
 ```bash
 npm install
 npm run dev     # desenvolvimento
-npm test        # Vitest: estado/persistência, tarefas, finanças, biblioteca, foco e hábitos
+npm test        # Vitest: estado/persistência, tarefas, finanças/despesas por categoria, tema, biblioteca, foco e hábitos
 npm run lint    # oxlint
 npm run build   # typecheck + build de produção em dist/
 ```
@@ -45,11 +61,12 @@ src/
   lib/
     estado.ts       # DadosPainel, chave única, carregar/salvar, backup, dados iniciais
     tarefas.ts      # kanban: filtros, ordenação, vencidas, resumo por etiqueta
-    financas.ts     # centavos, categorias, resumo mensal e série de 6 meses
+    financas.ts     # centavos, categorias, resumo mensal, série de 6 meses e despesas por categoria
+    tema.ts         # tema claro/escuro: resolver inicial, persistir e alternar classe
     biblioteca.ts   # livros, notas, empréstimos/atraso, estatísticas e meta
     foco.ts         # sessões, sequência de dias, CSV e gráficos de minutos
     habitos.ts      # grade semanal, sequências, heatmap mensal (da base tailwind-habitos)
-    painel.test.ts  # suíte Vitest (7 testes)
+    painel.test.ts  # suíte Vitest (11 testes)
   App.tsx           # as 6 abas, formulários, pomodoro e composição da tela
   main.tsx / index.css
 ```

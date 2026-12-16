@@ -18,10 +18,19 @@ import {
 import {
   adicionarTransacao,
   categoriasUnicas,
+  despesasPorCategoria,
   formatarReais,
   reaisParaCentavos,
   resumoFinancas,
 } from './financas'
+import {
+  CHAVE_TEMA,
+  alternarTema,
+  aplicarTema,
+  lerTema,
+  resolverTemaInicial,
+  salvarTema,
+} from './tema'
 import {
   adicionarLivro,
   alternarFavorito,
@@ -148,6 +157,96 @@ describe('finanças', () => {
     expect(reaisParaCentavos('12,50')).toBe(1250)
     expect(reaisParaCentavos('abc')).toBeNull()
     expect(categoriasUnicas(transacoes)).toEqual(['mercado', 'trabalho'])
+  })
+})
+
+describe('despesas por categoria (gráfico)', () => {
+  it('soma só saídas, ordena desc, calcula total e proporção, e filtra por mês', () => {
+    let transacoes = adicionarTransacao([], { descricao: 'Mercado 1', tipo: 'saida', valorCentavos: 10000, categoria: 'mercado', data: '2026-12-10' }, 'd1')
+    transacoes = adicionarTransacao(transacoes, { descricao: 'Mercado 2', tipo: 'saida', valorCentavos: 5000, categoria: 'mercado', data: '2026-12-11' }, 'd2')
+    transacoes = adicionarTransacao(transacoes, { descricao: 'Ônibus', tipo: 'saida', valorCentavos: 5000, categoria: 'transporte', data: '2026-12-12' }, 'd3')
+    transacoes = adicionarTransacao(transacoes, { descricao: 'Livro', tipo: 'saida', valorCentavos: 2500, categoria: 'livros', data: '2026-12-13' }, 'd4')
+    transacoes = adicionarTransacao(transacoes, { descricao: 'Salário', tipo: 'entrada', valorCentavos: 99999, categoria: 'trabalho', data: '2026-12-05' }, 'd5')
+    transacoes = adicionarTransacao(transacoes, { descricao: 'Mercado novembro', tipo: 'saida', valorCentavos: 7777, categoria: 'mercado', data: '2026-11-10' }, 'd6')
+
+    const decembro = despesasPorCategoria(transacoes, { mes: '2026-12' })
+    expect(decembro.totalCentavos).toBe(22500)
+    expect(decembro.categorias).toEqual([
+      { categoria: 'mercado', valorCentavos: 15000, percentual: 66.7 },
+      { categoria: 'transporte', valorCentavos: 5000, percentual: 22.2 },
+      { categoria: 'livros', valorCentavos: 2500, percentual: 11.1 },
+    ])
+
+    // Sem filtro de mês, novembro entra e o total muda (mesma fonte de dados).
+    const geral = despesasPorCategoria(transacoes)
+    expect(geral.totalCentavos).toBe(30277)
+    expect(geral.categorias[0]).toMatchObject({ categoria: 'mercado', valorCentavos: 22777 })
+  })
+
+  it('desempata alfabético, ignora valor ≤ 0 e trata vazio/categoria vazia', () => {
+    const empatadas = despesasPorCategoria([
+      { id: 'x1', descricao: 'B', tipo: 'saida', valorCentavos: 1000, categoria: 'padaria', data: '2026-12-01' },
+      { id: 'x2', descricao: 'A', tipo: 'saida', valorCentavos: 1000, categoria: 'açougue', data: '2026-12-01' },
+      { id: 'x3', descricao: 'Z', tipo: 'saida', valorCentavos: 0, categoria: 'padaria', data: '2026-12-01' },
+      { id: 'x4', descricao: 'S/C', tipo: 'saida', valorCentavos: 500, categoria: '  ', data: '2026-12-01' },
+    ])
+    expect(empatadas.categorias.map((c) => c.categoria)).toEqual(['açougue', 'padaria', 'outros'])
+    expect(empatadas.totalCentavos).toBe(2500)
+
+    expect(despesasPorCategoria([])).toEqual({ categorias: [], totalCentavos: 0 })
+    expect(despesasPorCategoria([], { mes: '2026-12' }).totalCentavos).toBe(0)
+  })
+})
+
+describe('tema claro/escuro', () => {
+  function alvoTeste() {
+    const classes = new Set<string>()
+    return {
+      classes,
+      classList: {
+        toggle: (token: string, force?: boolean) => {
+          if (force) classes.add(token)
+          else classes.delete(token)
+          return classes.has(token)
+        },
+      },
+    }
+  }
+
+  it('persistido vence; sem valor salvo, respeita prefers-color-scheme', () => {
+    expect(resolverTemaInicial('escuro', false)).toBe('escuro')
+    expect(resolverTemaInicial('claro', true)).toBe('claro')
+    expect(resolverTemaInicial(null, true)).toBe('escuro')
+    expect(resolverTemaInicial(null, false)).toBe('claro')
+    expect(resolverTemaInicial('valor-invalido', true)).toBe('escuro')
+
+    const memoria = armazenamentoMemoria()
+    expect(salvarTema('escuro', memoria)).toBe(true)
+    expect(memoria.mapa.get(CHAVE_TEMA)).toBe('escuro')
+    expect(lerTema(memoria, false)).toBe('escuro')
+    expect(lerTema(armazenamentoMemoria(), true)).toBe('escuro')
+    expect(lerTema(null, false)).toBe('claro')
+  })
+
+  it('alternarTema alterna a classe dark e persiste a escolha', () => {
+    const memoria = armazenamentoMemoria()
+    const alvo = alvoTeste()
+
+    const escuro = alternarTema('claro', memoria, alvo)
+    expect(escuro).toBe('escuro')
+    expect(alvo.classes.has('dark')).toBe(true)
+    expect(memoria.mapa.get(CHAVE_TEMA)).toBe('escuro')
+    expect(lerTema(memoria, false)).toBe('escuro')
+
+    const claro = alternarTema(escuro, memoria, alvo)
+    expect(claro).toBe('claro')
+    expect(alvo.classes.has('dark')).toBe(false)
+    expect(memoria.mapa.get(CHAVE_TEMA)).toBe('claro')
+
+    aplicarTema('escuro', alvo)
+    expect(alvo.classes.has('dark')).toBe(true)
+    aplicarTema('claro', alvo)
+    expect(alvo.classes.has('dark')).toBe(false)
   })
 })
 

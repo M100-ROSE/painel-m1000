@@ -7,6 +7,16 @@
     <meta name="description" content="Painel M-1000: dashboard pessoal em React + Tailwind com kanban de tarefas, pomodoro, hábitos com heatmap, biblioteca com empréstimos e finanças." />
     <meta name="theme-color" content="#0a0a0a" />
     <title>Painel M-1000 — Dashboard pessoal</title>
+    <script>
+      // Tema inicial antes do React montar (evita flash): persistido vence;
+      // na primeira visita, respeita prefers-color-scheme. Chave: painel-m1000-tema.
+      try {
+        var tema = localStorage.getItem('painel-m1000-tema')
+        if (tema === 'escuro' || (!tema && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark')
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

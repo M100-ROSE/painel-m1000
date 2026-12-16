@@ -27,14 +27,17 @@ import {
   adicionarTransacao,
   atualizarTransacao,
   categoriasUnicas,
+  despesasPorCategoria,
   filtrarTransacoes,
   formatarReais,
   reaisParaCentavos,
   removerTransacao,
   resumoFinancas,
+  type DespesasPorCategoria,
   type NovaTransacao,
   type TipoTransacao,
 } from './lib/financas'
+import { alternarTema, aplicarTema, lerTema, type Tema } from './lib/tema'
 import {
   adicionarLivro,
   alternarFavorito,
@@ -89,24 +92,24 @@ const ABAS = [
 type Aba = (typeof ABAS)[number]['id']
 
 const campo =
-  'w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 outline-none focus:border-teal-500'
-const rotulo = 'block text-xs font-semibold uppercase tracking-wide text-neutral-400 mb-1'
+  'w-full rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-2 text-sm text-neutral-900 dark:text-neutral-100 outline-none focus:border-teal-500'
+const rotulo = 'block text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400 mb-1'
 const botaoTeal =
   'rounded-lg bg-teal-500 px-4 py-2 text-sm font-bold text-neutral-950 transition hover:bg-teal-400 disabled:cursor-not-allowed disabled:opacity-40'
 const botaoNeutro =
-  'rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-1.5 text-sm transition hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40'
-const cartao = 'rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4 shadow-lg shadow-black/20 sm:p-5'
+  'rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 text-sm transition hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40'
+const cartao = 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-4 shadow-lg shadow-black/10 dark:shadow-black/20 sm:p-5'
 const COLUNAS_KANBAN: { status: StatusTarefa; titulo: string }[] = [
   { status: 'pendente', titulo: '📌 Pendentes' },
   { status: 'fazendo', titulo: '🚧 Fazendo' },
   { status: 'concluida', titulo: '🎉 Concluídas' },
 ]
 const CORES_PRIORIDADE: Record<Prioridade, string> = {
-  Alta: 'bg-red-500/20 text-red-300 border-red-500/40',
-  Media: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-  Baixa: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+  Alta: 'bg-red-500/20 text-red-600 dark:text-red-300 border-red-500/40',
+  Media: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40',
+  Baixa: 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/40',
 }
-const CORES_HEATMAP = ['bg-neutral-800', 'bg-emerald-900', 'bg-emerald-700', 'bg-emerald-500', 'bg-emerald-300']
+const CORES_HEATMAP = ['bg-neutral-100 dark:bg-neutral-800', 'bg-emerald-900', 'bg-emerald-700', 'bg-emerald-500', 'bg-emerald-300']
 
 function formatarData(chave: string): string {
   const [ano, mes, dia] = chave.split('-')
@@ -131,16 +134,104 @@ function baixarArquivo(nome: string, conteudo: string, tipo: string): void {
 function CartaoStat({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: string }) {
   return (
     <div className={cartao}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">{titulo}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-400">{titulo}</p>
       <p className="mt-1 text-2xl font-extrabold">{valor}</p>
-      {detalhe && <p className="mt-1 text-sm text-neutral-400">{detalhe}</p>}
+      {detalhe && <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">{detalhe}</p>}
     </div>
+  )
+}
+
+function formatarPercentual(valor: number): string {
+  return `${valor.toFixed(1).replace('.', ',')}%`
+}
+
+/**
+ * Barras horizontais de despesas por categoria (proporção = participação
+ * no total). Largura escalada pela maior categoria; valores vêm de
+ * `despesasPorCategoria` — nenhuma quantia é digitada aqui.
+ */
+function GraficoDespesasPorCategoria({
+  despesas,
+  descricaoPeriodo,
+}: {
+  despesas: DespesasPorCategoria
+  descricaoPeriodo: string
+}) {
+  const { categorias, totalCentavos } = despesas
+  const maior = Math.max(1, ...categorias.map((c) => c.valorCentavos))
+  const resumo =
+    categorias.length === 0
+      ? 'Nenhuma despesa no período.'
+      : categorias
+          .map((c) => `${c.categoria}: ${formatarReais(c.valorCentavos)} (${formatarPercentual(c.percentual)})`)
+          .join('; ')
+  return (
+    <section className={cartao}>
+      <h2 className="font-bold">💸 Despesas por categoria</h2>
+      <p className="mb-3 mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
+        {descricaoPeriodo} · total em despesas: <strong>{formatarReais(totalCentavos)}</strong>
+      </p>
+      {categorias.length === 0 ? (
+        <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
+          Nenhuma despesa neste período. 💸
+        </p>
+      ) : (
+        <>
+          <div className="grid gap-3" role="img" aria-label={`Gráfico de barras de despesas por categoria. ${resumo}`}>
+            <ul aria-hidden="true" className="grid gap-3">
+              {categorias.map((c) => (
+                <li key={c.categoria}>
+                  <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                    <span className="font-semibold">{c.categoria}</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">
+                      {formatarReais(c.valorCentavos)} · {formatarPercentual(c.percentual)}
+                    </span>
+                  </div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
+                    <div
+                      className="h-full rounded-full bg-red-500 transition-all dark:bg-red-400"
+                      style={{ width: `${(c.valorCentavos / maior) * 100}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <table className="sr-only">
+            <caption>Despesas por categoria — {descricaoPeriodo}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Categoria</th>
+                <th scope="col">Despesa</th>
+                <th scope="col">Proporção do total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {categorias.map((c) => (
+                <tr key={c.categoria}>
+                  <th scope="row">{c.categoria}</th>
+                  <td>{formatarReais(c.valorCentavos)}</td>
+                  <td>{formatarPercentual(c.percentual)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{formatarReais(totalCentavos)}</td>
+                <td>100,0%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </>
+      )}
+    </section>
   )
 }
 
 function Barra({ percentual, classe }: { percentual: number; classe: string }) {
   return (
-    <div className="h-2.5 overflow-hidden rounded-full bg-neutral-800">
+    <div className="h-2.5 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
       <div
         className={`h-full rounded-full transition-all ${classe}`}
         style={{ width: `${Math.min(100, Math.max(0, percentual))}%` }}
@@ -169,7 +260,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
       <div className="flex items-start justify-between gap-3">
         <div>
           <h4 className="font-bold leading-snug">{livro.titulo}</h4>
-          <p className="text-sm text-neutral-400">
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
             {livro.autor}
             {livro.ano ? ` · ${livro.ano}` : ''}
             {livro.genero ? ` · ${livro.genero}` : ''}
@@ -180,7 +271,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
           type="button"
           onClick={() => onFavorito(livro.id)}
           aria-label={livro.favorito ? 'Remover dos favoritos' : 'Marcar como favorito'}
-          className={`text-2xl leading-none ${livro.favorito ? 'text-red-400' : 'text-neutral-600 hover:text-red-300'}`}
+          className={`text-2xl leading-none ${livro.favorito ? 'text-red-600 dark:text-red-400' : 'text-neutral-400 dark:text-neutral-600 hover:text-red-600 dark:hover:text-red-300'}`}
         >
           {livro.favorito ? '♥' : '♡'}
         </button>
@@ -190,8 +281,8 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
         <span
           className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
             livro.lido
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-neutral-700 bg-neutral-800 text-neutral-300'
+              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+              : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'
           }`}
         >
           {livro.lido ? '✓ Lido' : 'Não lido'}
@@ -203,7 +294,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
               type="button"
               onClick={() => onNota(livro.id, n)}
               aria-label={`Dar nota ${n}`}
-              className={`text-lg leading-none ${n <= livro.nota ? 'text-amber-400' : 'text-neutral-600 hover:text-amber-300'}`}
+              className={`text-lg leading-none ${n <= livro.nota ? 'text-amber-500 dark:text-amber-400' : 'text-neutral-400 dark:text-neutral-600 hover:text-amber-600 dark:hover:text-amber-300'}`}
             >
               ★
             </button>
@@ -217,13 +308,13 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
       {livro.emprestadoPara ? (
         <div
           className={`rounded-lg border p-3 text-sm ${
-            atrasado ? 'border-red-500/50 bg-red-500/10' : 'border-neutral-700 bg-neutral-800/60'
+            atrasado ? 'border-red-500/50 bg-red-500/10' : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800/60'
           }`}
         >
           <p>
             👤 Emprestado para <strong>{livro.emprestadoPara}</strong>
             {livro.emprestimoAte ? ` até ${formatarData(livro.emprestimoAte)}` : ''}
-            {atrasado && <span className="ml-2 font-bold text-red-300">⏰ atrasado!</span>}
+            {atrasado && <span className="ml-2 font-bold text-red-600 dark:text-red-300">⏰ atrasado!</span>}
           </p>
           <button type="button" onClick={() => onDevolver(livro.id)} className={`${botaoNeutro} mt-2`}>
             ↩️ Registrar devolução
@@ -260,7 +351,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
         type="button"
         onClick={() => onRemover(livro.id)}
         disabled={livro.emprestadoPara !== null}
-        className="self-start text-xs font-semibold text-red-400 hover:text-red-300 disabled:text-neutral-600"
+        className="self-start text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 disabled:text-neutral-400 dark:disabled:text-neutral-600"
       >
         {livro.emprestadoPara ? 'Emprestado — não pode remover' : '🗑 Remover da biblioteca'}
       </button>
@@ -270,6 +361,8 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
 
 export default function App() {
   const [dados, setDados] = useState<DadosPainel>(() => carregarDados())
+  // Tema: persistido vence; na primeira visita, prefers-color-scheme (lerTema).
+  const [tema, setTema] = useState<Tema>(() => lerTema())
   const [aba, setAba] = useState<Aba>('visao')
   const [aviso, setAviso] = useState('')
   const hoje = useMemo(() => new Date(), [])
@@ -279,6 +372,17 @@ export default function App() {
   useEffect(() => {
     salvarDados(dados)
   }, [dados])
+
+  // Garante a classe `dark` no <html> (o script inline do index.html já a
+  // aplica antes do React montar, evitando flash de tema).
+  useEffect(() => {
+    aplicarTema(tema)
+  }, [tema])
+
+  function mudarTema() {
+    // alternarTema persiste em localStorage e alterna a classe `dark`.
+    setTema(alternarTema(tema))
+  }
 
   // ---------------------------------------------------------- tarefas
   const [tituloTarefa, setTituloTarefa] = useState('')
@@ -488,6 +592,8 @@ export default function App() {
 
   const resumoFinMes = resumoFinancas(dados.transacoes, { mes: mesFiltroFin, ate: hoje })
   const resumoFinGeral = resumoFinancas(dados.transacoes, { ate: hoje })
+  // Fonte única: cards e gráfico derivam dos mesmos `dados.transacoes`.
+  const despesasFinPeriodo = despesasPorCategoria(dados.transacoes, { mes: mesFiltroFin || undefined })
   const transacoesFiltradas = useMemo(
     () =>
       [...filtrarTransacoes(dados.transacoes, {
@@ -539,6 +645,7 @@ export default function App() {
   // ---------------------------------------------------------- derivados da visão geral
   const resumoFocoGeral = resumoFoco(dados.sessoesFoco, hoje)
   const resumoFinAtual = resumoFinancas(dados.transacoes, { mes: hojeChave.slice(0, 7), ate: hoje })
+  const despesasMesAtual = despesasPorCategoria(dados.transacoes, { mes: hojeChave.slice(0, 7) })
   const proximasTarefas = ordenarTarefas(
     dados.tarefas.filter((t) => t.status !== 'concluida'),
     'prazo',
@@ -558,7 +665,7 @@ export default function App() {
               className={`w-full rounded-t-md ${m.saldoCentavos >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}
               style={{ height: `${Math.max(4, (Math.abs(m.saldoCentavos) / maior) * 100)}%` }}
             />
-            <span className="text-[10px] text-neutral-400">{m.mes.slice(5)}/{m.mes.slice(2, 4)}</span>
+            <span className="text-[10px] text-neutral-600 dark:text-neutral-400">{m.mes.slice(5)}/{m.mes.slice(2, 4)}</span>
           </div>
         ))}
       </div>
@@ -582,13 +689,22 @@ export default function App() {
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">
-            🎛️ Painel <span className="text-teal-400">M-1000</span>
+            🎛️ Painel <span className="text-teal-600 dark:text-teal-400">M-1000</span>
           </h1>
-          <p className="mt-1 text-sm text-neutral-400">
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
             Suas tarefas, foco, hábitos, livros e dinheiro em um só lugar — salvo no navegador.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={botaoNeutro}
+            onClick={mudarTema}
+            aria-pressed={tema === 'escuro'}
+            aria-label={tema === 'escuro' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
+          >
+            {tema === 'escuro' ? '☀️ Tema claro' : '🌙 Tema escuro'}
+          </button>
           <button
             type="button"
             className={botaoNeutro}
@@ -621,7 +737,7 @@ export default function App() {
       </header>
 
       {aviso && (
-        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-teal-500/40 bg-teal-500/10 px-4 py-2.5 text-sm text-teal-200">
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-teal-500/40 bg-teal-500/10 px-4 py-2.5 text-sm text-teal-700 dark:text-teal-200">
           <span>{aviso}</span>
           <button type="button" onClick={() => setAviso('')} aria-label="Fechar aviso" className="font-bold">
             ✕
@@ -639,7 +755,7 @@ export default function App() {
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               aba === item.id
                 ? 'bg-teal-500 text-neutral-950'
-                : 'border border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700'
+                : 'border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200 dark:hover:bg-neutral-700'
             }`}
           >
             {item.rotulo}
@@ -676,20 +792,20 @@ export default function App() {
             <div className={cartao}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-bold">📌 Próximas tarefas</h2>
-                <button type="button" onClick={() => setAba('tarefas')} className="text-sm font-semibold text-teal-300 hover:text-teal-200">
+                <button type="button" onClick={() => setAba('tarefas')} className="text-sm font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200">
                   Ver kanban →
                 </button>
               </div>
               {proximasTarefas.length === 0 ? (
-                <p className="text-sm text-neutral-400">Nada pendente por aqui. 🎉</p>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">Nada pendente por aqui. 🎉</p>
               ) : (
                 <ul className="grid gap-2">
                   {proximasTarefas.map((t) => (
-                    <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-800/70 px-3 py-2 text-sm">
+                    <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-100 dark:bg-neutral-800/70 px-3 py-2 text-sm">
                       <span className="font-medium">{t.titulo}</span>
                       <span className={`rounded-full border px-2 py-0.5 text-xs ${CORES_PRIORIDADE[t.prioridade]}`}>{t.prioridade}</span>
                       {t.dataLimite && (
-                        <span className={tarefaVencida(t, hojeChave) ? 'font-bold text-red-300' : 'text-neutral-400'}>
+                        <span className={tarefaVencida(t, hojeChave) ? 'font-bold text-red-600 dark:text-red-300' : 'text-neutral-600 dark:text-neutral-400'}>
                           {tarefaVencida(t, hojeChave) ? '⏰ ' : '📅 '}
                           {formatarData(t.dataLimite)}
                         </span>
@@ -703,7 +819,7 @@ export default function App() {
             <div className={cartao}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="font-bold">🌱 Hábitos de hoje</h2>
-                <button type="button" onClick={() => setAba('habitos')} className="text-sm font-semibold text-teal-300 hover:text-teal-200">
+                <button type="button" onClick={() => setAba('habitos')} className="text-sm font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200">
                   Ver semana →
                 </button>
               </div>
@@ -721,7 +837,7 @@ export default function App() {
                       className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${
                         feito
                           ? 'border-emerald-400 bg-emerald-500 text-neutral-950'
-                          : 'border-neutral-700 bg-neutral-800 hover:bg-neutral-700'
+                          : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                       }`}
                     >
                       {h.icone} {h.nome} {feito ? '✓' : ''}
@@ -730,7 +846,7 @@ export default function App() {
                 })}
               </div>
               <div className="mt-4">
-                <div className="mb-1 flex justify-between text-xs text-neutral-400">
+                <div className="mb-1 flex justify-between text-xs text-neutral-600 dark:text-neutral-400">
                   <span>Progresso da semana</span>
                   <span>{percentualHab}%</span>
                 </div>
@@ -742,17 +858,17 @@ export default function App() {
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cartao}>
               <h2 className="mb-1 font-bold">💰 Saldo dos últimos 6 meses</h2>
-              <p className="mb-3 text-xs text-neutral-400">Verde quando o mês fecha positivo, vermelho quando fecha negativo.</p>
+              <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">Verde quando o mês fecha positivo, vermelho quando fecha negativo.</p>
               {graficoMeses(resumoFinGeral.porMes)}
             </div>
             <div className={cartao}>
               <h2 className="mb-3 font-bold">📚 Biblioteca</h2>
-              <p className="text-sm text-neutral-300">
+              <p className="text-sm text-neutral-700 dark:text-neutral-300">
                 {statsLivros.lidos} de {statsLivros.total} livros lidos · {statsLivros.favoritos} favoritos ·{' '}
                 {statsLivros.paginasLidas} páginas lidas
               </p>
               <div className="mt-3">
-                <div className="mb-1 flex justify-between text-xs text-neutral-400">
+                <div className="mb-1 flex justify-between text-xs text-neutral-600 dark:text-neutral-400">
                   <span>Meta de leitura: {metaLeitura.lidos}/{metaLeitura.meta} livros</span>
                   <span>{metaLeitura.percentual}%</span>
                 </div>
@@ -761,7 +877,7 @@ export default function App() {
               {livrosAtrasados.length > 0 && (
                 <ul className="mt-4 grid gap-2">
                   {livrosAtrasados.map((l) => (
-                    <li key={l.id} className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+                    <li key={l.id} className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">
                       ⏰ <strong>{l.titulo}</strong> está atrasado com {l.emprestadoPara} (era até{' '}
                       {l.emprestimoAte ? formatarData(l.emprestimoAte) : '—'})
                     </li>
@@ -770,6 +886,11 @@ export default function App() {
               )}
             </div>
           </div>
+
+          <GraficoDespesasPorCategoria
+            despesas={despesasMesAtual}
+            descricaoPeriodo={`Mês atual (${hojeChave.slice(0, 7)})`}
+          />
         </section>
       )}
 
@@ -865,7 +986,7 @@ export default function App() {
               >
                 🧹 Apagar concluídas ({resumoT.concluidas})
               </button>
-              <span className="text-sm text-neutral-400">
+              <span className="text-sm text-neutral-600 dark:text-neutral-400">
                 {tarefasFiltradas.length} de {resumoT.total} · Alta {resumoT.porPrioridade.Alta} · Média {resumoT.porPrioridade.Media} · Baixa {resumoT.porPrioridade.Baixa}
               </span>
             </div>
@@ -876,13 +997,13 @@ export default function App() {
                     key={item.etiqueta}
                     type="button"
                     onClick={() => setTagFiltro(item.etiqueta)}
-                    className="rounded-full bg-neutral-800 px-2.5 py-1 text-xs font-semibold text-teal-300 hover:bg-neutral-700"
+                    className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 text-xs font-semibold text-teal-700 dark:text-teal-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
                   >
                     #{item.etiqueta} ({item.total})
                   </button>
                 ))}
                 {tagFiltro && (
-                  <button type="button" onClick={() => setTagFiltro('')} className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-300">
+                  <button type="button" onClick={() => setTagFiltro('')} className="rounded-full bg-red-500/20 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-300">
                     limpar filtro #{tagFiltro} ✕
                   </button>
                 )}
@@ -896,27 +1017,27 @@ export default function App() {
               return (
                 <div key={coluna.status} className="grid content-start gap-3">
                   <h3 className="font-bold">
-                    {coluna.titulo} <span className="text-sm font-normal text-neutral-400">({daColuna.length})</span>
+                    {coluna.titulo} <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({daColuna.length})</span>
                   </h3>
                   {daColuna.length === 0 && (
-                    <p className="rounded-xl border border-dashed border-neutral-800 p-4 text-center text-sm text-neutral-500">
+                    <p className="rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-4 text-center text-sm text-neutral-500">
                       Nenhuma tarefa aqui.
                     </p>
                   )}
                   {daColuna.map((t) => (
                     <article key={t.id} className={`${cartao} grid gap-2.5`}>
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className={`font-bold leading-snug ${t.status === 'concluida' ? 'text-neutral-400 line-through' : ''}`}>{t.titulo}</h4>
+                        <h4 className={`font-bold leading-snug ${t.status === 'concluida' ? 'text-neutral-600 dark:text-neutral-400 line-through' : ''}`}>{t.titulo}</h4>
                         <button
                           type="button"
                           aria-label={`Excluir tarefa ${t.titulo}`}
                           onClick={() => setDados((prev) => ({ ...prev, tarefas: removerTarefa(prev.tarefas, t.id) }))}
-                          className="text-neutral-500 hover:text-red-300"
+                          className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                         >
                           🗑
                         </button>
                       </div>
-                      {t.descricao && <p className="text-sm text-neutral-400">{t.descricao}</p>}
+                      {t.descricao && <p className="text-sm text-neutral-600 dark:text-neutral-400">{t.descricao}</p>}
                       <div className="flex flex-wrap gap-1.5">
                         <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${CORES_PRIORIDADE[t.prioridade]}`}>{t.prioridade}</span>
                         {t.etiquetas.map((etiqueta) => (
@@ -924,20 +1045,20 @@ export default function App() {
                             key={etiqueta}
                             type="button"
                             onClick={() => setTagFiltro(etiqueta)}
-                            className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-teal-300 hover:bg-neutral-700"
+                            className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-xs text-teal-700 dark:text-teal-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
                           >
                             #{etiqueta}
                           </button>
                         ))}
                         {t.dataLimite && (
-                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tarefaVencida(t, hojeChave) ? 'bg-red-500/20 text-red-300' : 'bg-neutral-800 text-neutral-300'}`}>
+                          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tarefaVencida(t, hojeChave) ? 'bg-red-500/20 text-red-600 dark:text-red-300' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'}`}>
                             {tarefaVencida(t, hojeChave) ? '⏰ Vencida · ' : '📅 '}
                             {formatarData(t.dataLimite)}
                           </span>
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="flex items-center gap-1.5 text-xs text-neutral-400">
+                        <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
                           Mover para
                           <select
                             value={t.status}
@@ -945,7 +1066,7 @@ export default function App() {
                             onChange={(e) =>
                               setDados((prev) => ({ ...prev, tarefas: moverTarefa(prev.tarefas, t.id, e.target.value as StatusTarefa) }))
                             }
-                            className="rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-sm text-neutral-100"
+                            className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="fazendo">Fazendo</option>
@@ -974,10 +1095,10 @@ export default function App() {
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={`${cartao} text-center`}>
               <h2 className="font-bold">🍅 Pomodoro</h2>
-              <p className={`mt-2 text-6xl font-extrabold tabular-nums ${rodando ? 'text-teal-300' : ''}`} aria-live="polite">
+              <p className={`mt-2 text-6xl font-extrabold tabular-nums ${rodando ? 'text-teal-700 dark:text-teal-300' : ''}`} aria-live="polite">
                 {formatarTempo(segundosLeft)}
               </p>
-              <p className="mt-1 text-sm text-neutral-400">
+              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
                 {rodando ? 'Foco! Nada de distrações. 💪' : 'Pronto para concentrar?'}
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -988,7 +1109,7 @@ export default function App() {
                     onClick={() => escolherDuracao(minutos)}
                     aria-pressed={minutosPlanejados === minutos}
                     className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
-                      minutosPlanejados === minutos ? 'bg-teal-500 text-neutral-950' : 'bg-neutral-800 hover:bg-neutral-700'
+                      minutosPlanejados === minutos ? 'bg-teal-500 text-neutral-950' : 'bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                     }`}
                   >
                     {minutos} min
@@ -1010,9 +1131,9 @@ export default function App() {
                   🔄 Reiniciar
                 </button>
               </div>
-              {mensagemFoco && <p className="mt-3 text-sm font-semibold text-emerald-300">{mensagemFoco}</p>}
+              {mensagemFoco && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{mensagemFoco}</p>}
               <div className="mx-auto mt-5 max-w-sm text-left">
-                <div className="mb-1 flex justify-between text-xs text-neutral-400">
+                <div className="mb-1 flex justify-between text-xs text-neutral-600 dark:text-neutral-400">
                   <span>Progresso de hoje</span>
                   <span>
                     {formatarDuracao(resumoFocoGeral.minutosHoje)} de {formatarDuracao(dados.metaFocoMinutos)}
@@ -1046,28 +1167,28 @@ export default function App() {
               <div className="flex h-36 items-end gap-2" role="img" aria-label="Minutos de foco por dia nos últimos 7 dias">
                 {focoSemana.map((dia) => (
                   <div key={dia.chave} className="flex flex-1 flex-col items-center gap-1">
-                    <span className="text-[10px] font-semibold text-neutral-300">{dia.minutos > 0 ? `${dia.minutos}m` : ''}</span>
+                    <span className="text-[10px] font-semibold text-neutral-700 dark:text-neutral-300">{dia.minutos > 0 ? `${dia.minutos}m` : ''}</span>
                     <div
                       title={`${dia.chave}: ${dia.minutos} min`}
                       className={`w-full rounded-t-md ${dia.chave === hojeChave ? 'bg-teal-400' : 'bg-teal-700'}`}
                       style={{ height: `${Math.max(3, (dia.minutos / maiorFocoDia) * 100)}%` }}
                     />
-                    <span className="text-[10px] text-neutral-400">{dia.chave.slice(8)}/{dia.chave.slice(5, 7)}</span>
+                    <span className="text-[10px] text-neutral-600 dark:text-neutral-400">{dia.chave.slice(8)}/{dia.chave.slice(5, 7)}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm">
-                <div className="rounded-lg bg-neutral-800/70 p-2">
+                <div className="rounded-lg bg-neutral-100 dark:bg-neutral-800/70 p-2">
                   <p className="font-extrabold">{formatarDuracao(resumoFocoGeral.minutosSemana)}</p>
-                  <p className="text-xs text-neutral-400">nesta semana</p>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400">nesta semana</p>
                 </div>
-                <div className="rounded-lg bg-neutral-800/70 p-2">
+                <div className="rounded-lg bg-neutral-100 dark:bg-neutral-800/70 p-2">
                   <p className="font-extrabold">{resumoFocoGeral.diasAtivosSemana}/7</p>
-                  <p className="text-xs text-neutral-400">dias ativos</p>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400">dias ativos</p>
                 </div>
-                <div className="rounded-lg bg-neutral-800/70 p-2">
+                <div className="rounded-lg bg-neutral-100 dark:bg-neutral-800/70 p-2">
                   <p className="font-extrabold">{resumoFocoGeral.sequenciaDias} dia(s)</p>
-                  <p className="text-xs text-neutral-400">sequência</p>
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400">sequência</p>
                 </div>
               </div>
 
@@ -1107,7 +1228,7 @@ export default function App() {
           <div className={cartao}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold">
-                🗂 Histórico <span className="text-sm font-normal text-neutral-400">({resumoFocoGeral.totalSessoes} sessões)</span>
+                🗂 Histórico <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({resumoFocoGeral.totalSessoes} sessões)</span>
               </h2>
               <button
                 type="button"
@@ -1118,20 +1239,20 @@ export default function App() {
               </button>
             </div>
             {dados.sessoesFoco.length === 0 ? (
-              <p className="text-sm text-neutral-400">Nenhuma sessão registrada ainda. Complete um pomodoro! 🍅</p>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">Nenhuma sessão registrada ainda. Complete um pomodoro! 🍅</p>
             ) : (
               <ul className="grid gap-2">
                 {dados.sessoesFoco.slice(0, 12).map((sessao) => (
-                  <li key={sessao.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-800/60 px-3 py-2 text-sm">
+                  <li key={sessao.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-100 dark:bg-neutral-800/60 px-3 py-2 text-sm">
                     <span className="font-semibold">{sessao.rotulo}</span>
-                    <span className="text-neutral-400">
+                    <span className="text-neutral-600 dark:text-neutral-400">
                       {formatarData(sessao.data)} · {sessao.minutos} min ({formatarDuracao(sessao.minutos)})
                     </span>
                     <button
                       type="button"
                       aria-label={`Excluir sessão ${sessao.rotulo}`}
                       onClick={() => setDados((prev) => ({ ...prev, sessoesFoco: removerSessao(prev.sessoesFoco, sessao.id) }))}
-                      className="ml-auto text-neutral-500 hover:text-red-300"
+                      className="ml-auto text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                     >
                       🗑
                     </button>
@@ -1197,7 +1318,7 @@ export default function App() {
             >
               🧹 Limpar esta semana
             </button>
-            <span className="text-sm text-neutral-400">
+            <span className="text-sm text-neutral-600 dark:text-neutral-400">
               {resumoHab.marcados}/{resumoHab.possiveis} marcações ({percentualHab}%)
             </span>
           </div>
@@ -1213,10 +1334,10 @@ export default function App() {
                       {habito.icone} {habito.nome}
                     </h3>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="rounded-full bg-neutral-800 px-2 py-1 font-semibold text-orange-300">
+                      <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-1 font-semibold text-orange-700 dark:text-orange-300">
                         🔥 {sequenciaAtual(habito, hoje)} dia(s)
                       </span>
-                      <span className="rounded-full bg-neutral-800 px-2 py-1 font-semibold text-teal-300">
+                      <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-1 font-semibold text-teal-700 dark:text-teal-300">
                         recorde: {maiorSequencia(habito)}
                       </span>
                       <label>
@@ -1226,7 +1347,7 @@ export default function App() {
                           onChange={(e) =>
                             setDados((prev) => ({ ...prev, habitos: definirMeta(prev.habitos, habito.id, Number(e.target.value)) }))
                           }
-                          className="rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1 text-xs"
+                          className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-2 py-1 text-xs"
                         >
                           {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                             <option key={n} value={n}>
@@ -1239,7 +1360,7 @@ export default function App() {
                         type="button"
                         aria-label={`Excluir hábito ${habito.nome}`}
                         onClick={() => setDados((prev) => ({ ...prev, habitos: removerHabito(prev.habitos, habito.id) }))}
-                        className="text-neutral-500 hover:text-red-300"
+                        className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                       >
                         🗑
                       </button>
@@ -1261,8 +1382,8 @@ export default function App() {
                             feito
                               ? 'border-emerald-400 bg-emerald-500 text-neutral-950'
                               : chave === hojeChave
-                                ? 'border-teal-500 bg-neutral-800 text-teal-200'
-                                : 'border-neutral-800 bg-neutral-900 text-neutral-400 hover:bg-neutral-800'
+                                ? 'border-teal-500 bg-neutral-100 dark:bg-neutral-800 text-teal-700 dark:text-teal-200'
+                                : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                           }`}
                         >
                           <span className="block">{letra}</span>
@@ -1272,7 +1393,7 @@ export default function App() {
                     })}
                   </div>
                   <div className="mt-3">
-                    <div className="mb-1 flex justify-between text-xs text-neutral-400">
+                    <div className="mb-1 flex justify-between text-xs text-neutral-600 dark:text-neutral-400">
                       <span>
                         {feitos}/{habito.metaSemanal} da meta semanal
                       </span>
@@ -1284,7 +1405,7 @@ export default function App() {
               )
             })}
             {dados.habitos.length === 0 && (
-              <p className="rounded-xl border border-dashed border-neutral-800 p-6 text-center text-sm text-neutral-400">
+              <p className="rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
                 Nenhum hábito ainda — adicione o primeiro acima. 🌱
               </p>
             )}
@@ -1292,7 +1413,7 @@ export default function App() {
 
           <div className={cartao}>
             <h2 className="mb-1 font-bold">🗓️ Heatmap do mês</h2>
-            <p className="mb-3 text-xs text-neutral-400">
+            <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">
               Intensidade conforme quantos hábitos foram marcados em cada dia.
             </p>
             <div className="flex flex-wrap gap-1" role="img" aria-label="Mapa de calor de hábitos do mês">
@@ -1303,7 +1424,11 @@ export default function App() {
                     key={dia.chave}
                     title={`${formatarData(dia.chave)}: ${dia.total} hábito(s)`}
                     className={`flex h-9 w-9 items-center justify-center rounded-md text-[11px] font-bold ${
-                      nivel === 4 ? 'text-neutral-950' : 'text-neutral-300'
+                      nivel === 4
+                        ? 'text-neutral-950'
+                        : nivel === 0
+                          ? 'text-neutral-600 dark:text-neutral-300'
+                          : 'text-neutral-100'
                     } ${CORES_HEATMAP[nivel]}`}
                   >
                     {dia.chave.slice(8)}
@@ -1351,7 +1476,7 @@ export default function App() {
                     defaultValue={dados.metaLeitura}
                     key={dados.metaLeitura}
                     name="meta-leitura"
-                    className="w-24 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm"
+                    className="w-24 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-3 py-2 text-sm"
                   />
                 </label>
                 <button type="submit" className={botaoNeutro}>
@@ -1359,12 +1484,12 @@ export default function App() {
                 </button>
               </form>
             </div>
-            <p className="text-sm text-neutral-400">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">
               {metaLeitura.lidos} lidos · faltam {metaLeitura.restantes} para bater a meta de {metaLeitura.meta}
             </p>
             <div className="mt-2">
               <Barra percentual={metaLeitura.percentual} classe="bg-violet-500" />
-              <p className="mt-1 text-right text-xs text-neutral-400">{metaLeitura.percentual}%</p>
+              <p className="mt-1 text-right text-xs text-neutral-600 dark:text-neutral-400">{metaLeitura.percentual}%</p>
             </div>
           </div>
 
@@ -1476,21 +1601,21 @@ export default function App() {
                 <input type="checkbox" checked={soFavoritosLivros} onChange={(e) => setSoFavoritosLivros(e.target.checked)} className="h-4 w-4 accent-red-500" />
                 Só favoritos ♥
               </label>
-              <label className="flex items-center gap-2 text-sm text-neutral-400">
+              <label className="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
                 Ordenar
-                <select value={ordemLivros} onChange={(e) => setOrdemLivros(e.target.value as 'titulo' | 'nota' | 'paginas' | 'ano')} className="rounded-lg border border-neutral-700 bg-neutral-800 px-2 py-1.5 text-sm text-neutral-100">
+                <select value={ordemLivros} onChange={(e) => setOrdemLivros(e.target.value as 'titulo' | 'nota' | 'paginas' | 'ano')} className="rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-2 py-1.5 text-sm text-neutral-900 dark:text-neutral-100">
                   <option value="titulo">Título</option>
                   <option value="nota">Melhor nota</option>
                   <option value="paginas">Mais páginas</option>
                   <option value="ano">Mais recentes</option>
                 </select>
               </label>
-              <span className="text-sm text-neutral-400">{livrosFiltrados.length} livro(s)</span>
+              <span className="text-sm text-neutral-600 dark:text-neutral-400">{livrosFiltrados.length} livro(s)</span>
             </div>
           </div>
 
           {livrosFiltrados.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-neutral-800 p-6 text-center text-sm text-neutral-400">
+            <p className="rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
               Nenhum livro com esses filtros. 📭
             </p>
           ) : (
@@ -1523,6 +1648,11 @@ export default function App() {
             <CartaoStat titulo="⬇️ Saídas" valor={formatarReais(resumoFinMes.saidasCentavos)} detalhe="No mês selecionado" />
             <CartaoStat titulo="🏦 Saldo geral" valor={formatarReais(resumoFinGeral.saldoCentavos)} detalhe="Todas as transações" />
           </div>
+
+          <GraficoDespesasPorCategoria
+            despesas={despesasFinPeriodo}
+            descricaoPeriodo={mesFiltroFin ? `Mês ${mesFiltroFin} (filtro acima)` : 'Todo o período'}
+          />
 
           <form className={`${cartao} grid gap-3 sm:grid-cols-2 lg:grid-cols-5`} onSubmit={enviarTransacao}>
             <label className="lg:col-span-2">
@@ -1571,7 +1701,7 @@ export default function App() {
                   Cancelar edição
                 </button>
               )}
-              {erroFin && <span className="text-sm font-semibold text-red-300">{erroFin}</span>}
+              {erroFin && <span className="text-sm font-semibold text-red-600 dark:text-red-300">{erroFin}</span>}
             </div>
           </form>
 
@@ -1609,7 +1739,7 @@ export default function App() {
             <div className={cartao}>
               <h2 className="mb-3 font-bold">🏷️ Por categoria{mesFiltroFin ? ` (${mesFiltroFin})` : ''}</h2>
               {resumoFinMes.porCategoria.length === 0 ? (
-                <p className="text-sm text-neutral-400">Sem transações neste mês.</p>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">Sem transações neste mês.</p>
               ) : (
                 <ul className="grid gap-3">
                   {resumoFinMes.porCategoria.map((c) => {
@@ -1618,7 +1748,7 @@ export default function App() {
                       <li key={c.categoria}>
                         <div className="mb-1 flex justify-between text-sm">
                           <span className="font-semibold">{c.categoria}</span>
-                          <span className={c.saldoCentavos >= 0 ? 'text-emerald-300' : 'text-red-300'}>
+                          <span className={c.saldoCentavos >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}>
                             {formatarReais(c.saldoCentavos)}
                           </span>
                         </div>
@@ -1637,7 +1767,7 @@ export default function App() {
             </div>
             <div className={cartao}>
               <h2 className="mb-1 font-bold">📈 Saldo mensal (6 meses)</h2>
-              <p className="mb-3 text-xs text-neutral-400">Clique numa barra para filtrar aquele mês.</p>
+              <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">Clique numa barra para filtrar aquele mês.</p>
               <div className="flex h-32 items-end gap-2">
                 {resumoFinGeral.porMes.map((m) => {
                   const maior = Math.max(1, ...resumoFinGeral.porMes.map((x) => Math.abs(x.saldoCentavos)))
@@ -1653,7 +1783,7 @@ export default function App() {
                         className={`w-full rounded-t-md ${m.saldoCentavos >= 0 ? 'bg-emerald-500' : 'bg-red-500'}`}
                         style={{ height: `${Math.max(4, (Math.abs(m.saldoCentavos) / maior) * 100)}%` }}
                       />
-                      <span className="text-[10px] text-neutral-400">
+                      <span className="text-[10px] text-neutral-600 dark:text-neutral-400">
                         {m.mes.slice(5)}/{m.mes.slice(2, 4)}
                       </span>
                     </button>
@@ -1665,32 +1795,32 @@ export default function App() {
 
           <div className={cartao}>
             <h2 className="mb-3 font-bold">
-              🧾 Transações <span className="text-sm font-normal text-neutral-400">({transacoesFiltradas.length})</span>
+              🧾 Transações <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({transacoesFiltradas.length})</span>
             </h2>
             {transacoesFiltradas.length === 0 ? (
-              <p className="text-sm text-neutral-400">Nenhuma transação com esses filtros.</p>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">Nenhuma transação com esses filtros.</p>
             ) : (
               <ul className="grid gap-2">
                 {transacoesFiltradas.map((tx) => (
-                  <li key={tx.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-800/60 px-3 py-2 text-sm">
-                    <span className={tx.tipo === 'entrada' ? 'text-emerald-300' : 'text-red-300'} aria-hidden>
+                  <li key={tx.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-100 dark:bg-neutral-800/60 px-3 py-2 text-sm">
+                    <span className={tx.tipo === 'entrada' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'} aria-hidden>
                       {tx.tipo === 'entrada' ? '⬆️' : '⬇️'}
                     </span>
                     <span className="font-semibold">{tx.descricao}</span>
-                    <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-xs text-neutral-300">{tx.categoria}</span>
-                    <span className="text-neutral-400">{formatarData(tx.data)}</span>
-                    <span className={`ml-auto font-bold ${tx.tipo === 'entrada' ? 'text-emerald-300' : 'text-red-300'}`}>
+                    <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-xs text-neutral-700 dark:text-neutral-300">{tx.categoria}</span>
+                    <span className="text-neutral-600 dark:text-neutral-400">{formatarData(tx.data)}</span>
+                    <span className={`ml-auto font-bold ${tx.tipo === 'entrada' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'}`}>
                       {tx.tipo === 'entrada' ? '+' : '−'}
                       {formatarReais(tx.valorCentavos)}
                     </span>
-                    <button type="button" onClick={() => editarTransacao(tx)} className="text-teal-300 hover:text-teal-200" aria-label={`Editar ${tx.descricao}`}>
+                    <button type="button" onClick={() => editarTransacao(tx)} className="text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200" aria-label={`Editar ${tx.descricao}`}>
                       ✏️
                     </button>
                     <button
                       type="button"
                       aria-label={`Excluir ${tx.descricao}`}
                       onClick={() => setDados((prev) => ({ ...prev, transacoes: removerTransacao(prev.transacoes, tx.id) }))}
-                      className="text-neutral-500 hover:text-red-300"
+                      className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                     >
                       🗑
                     </button>
@@ -1702,10 +1832,10 @@ export default function App() {
         </section>
       )}
 
-      <footer className="mt-10 border-t border-neutral-800 pt-4 text-center text-sm text-neutral-500">
+      <footer className="mt-10 border-t border-neutral-200 dark:border-neutral-800 pt-4 text-center text-sm text-neutral-500">
         Painel M-1000 · React + Tailwind CSS v4 + Vite · dados salvos só no seu navegador (localStorage) ·
         exporte um backup antes de limpar o navegador · feito por{' '}
-        <a className="text-teal-300 hover:underline" href="https://github.com/M100-ROSE">
+        <a className="text-teal-700 dark:text-teal-300 hover:underline" href="https://github.com/M100-ROSE">
           Kaike Guerlinguer (@M100-ROSE)
         </a>
       </footer>
