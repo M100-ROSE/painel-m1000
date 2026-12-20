@@ -82,12 +82,12 @@ import {
 } from './lib/habitos'
 
 const ABAS = [
-  { id: 'visao', rotulo: '🏠 Visão geral' },
-  { id: 'tarefas', rotulo: '✅ Tarefas' },
-  { id: 'foco', rotulo: '🍅 Foco' },
-  { id: 'habitos', rotulo: '🌱 Hábitos' },
-  { id: 'biblioteca', rotulo: '📚 Biblioteca' },
-  { id: 'financas', rotulo: '💰 Finanças' },
+  { id: 'visao', rotulo: 'Visão geral' },
+  { id: 'tarefas', rotulo: 'Tarefas' },
+  { id: 'foco', rotulo: 'Foco' },
+  { id: 'habitos', rotulo: 'Hábitos' },
+  { id: 'biblioteca', rotulo: 'Biblioteca' },
+  { id: 'financas', rotulo: 'Finanças' },
 ] as const
 type Aba = (typeof ABAS)[number]['id']
 
@@ -100,9 +100,9 @@ const botaoNeutro =
   'rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 text-sm transition hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40'
 const cartao = 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/70 p-4 shadow-lg shadow-black/10 dark:shadow-black/20 sm:p-5'
 const COLUNAS_KANBAN: { status: StatusTarefa; titulo: string }[] = [
-  { status: 'pendente', titulo: '📌 Pendentes' },
-  { status: 'fazendo', titulo: '🚧 Fazendo' },
-  { status: 'concluida', titulo: '🎉 Concluídas' },
+  { status: 'pendente', titulo: 'Pendentes' },
+  { status: 'fazendo', titulo: 'Fazendo' },
+  { status: 'concluida', titulo: 'Concluídas' },
 ]
 const CORES_PRIORIDADE: Record<Prioridade, string> = {
   Alta: 'bg-red-500/20 text-red-600 dark:text-red-300 border-red-500/40',
@@ -167,13 +167,13 @@ function GraficoDespesasPorCategoria({
           .join('; ')
   return (
     <section className={cartao}>
-      <h2 className="font-bold">💸 Despesas por categoria</h2>
+      <h2 className="font-bold">Despesas por categoria</h2>
       <p className="mb-3 mt-0.5 text-xs text-neutral-600 dark:text-neutral-400">
         {descricaoPeriodo} · total em despesas: <strong>{formatarReais(totalCentavos)}</strong>
       </p>
       {categorias.length === 0 ? (
         <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
-          Nenhuma despesa neste período. 💸
+          Nenhuma despesa neste período.
         </p>
       ) : (
         <>
@@ -312,12 +312,12 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
           }`}
         >
           <p>
-            👤 Emprestado para <strong>{livro.emprestadoPara}</strong>
+            Emprestado para <strong>{livro.emprestadoPara}</strong>
             {livro.emprestimoAte ? ` até ${formatarData(livro.emprestimoAte)}` : ''}
-            {atrasado && <span className="ml-2 font-bold text-red-600 dark:text-red-300">⏰ atrasado!</span>}
+            {atrasado && <span className="ml-2 font-bold text-red-600 dark:text-red-300">atrasado!</span>}
           </p>
           <button type="button" onClick={() => onDevolver(livro.id)} className={`${botaoNeutro} mt-2`}>
-            ↩️ Registrar devolução
+            ↩ Registrar devolução
           </button>
         </div>
       ) : (
@@ -342,7 +342,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
             </select>
           </label>
           <button type="submit" disabled={!pessoa.trim()} className={botaoNeutro}>
-            📤 Emprestar
+            Emprestar
           </button>
         </form>
       )}
@@ -353,7 +353,7 @@ function LivroCard({ livro, hojeChave, onFavorito, onLido, onNota, onEmprestar, 
         disabled={livro.emprestadoPara !== null}
         className="self-start text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-600 dark:hover:text-red-300 disabled:text-neutral-400 dark:disabled:text-neutral-600"
       >
-        {livro.emprestadoPara ? 'Emprestado — não pode remover' : '🗑 Remover da biblioteca'}
+        {livro.emprestadoPara ? 'Emprestado — não pode remover' : 'Remover da biblioteca'}
       </button>
     </article>
   )
@@ -471,7 +471,7 @@ export default function App() {
             novoId('foco'),
           ),
         }))
-        setMensagemFoco(`🍅 Sessão de ${minutosPlanejados} min concluída e registrada!`)
+        setMensagemFoco(`Sessão de ${minutosPlanejados} min concluída e registrada!`)
       } else {
         setSegundosLeft(restante)
       }
@@ -507,7 +507,7 @@ export default function App() {
     fimRef.current = null
     setRodando(false)
     setSegundosLeft(minutosPlanejados * 60)
-    setMensagemFoco(`✅ Registrada sessão de ${minutos} min.`)
+    setMensagemFoco(`Registrada sessão de ${minutos} min.`)
   }
 
   function reiniciarTimer() {
@@ -524,7 +524,6 @@ export default function App() {
 
   // ---------------------------------------------------------- hábitos
   const [nomeHabito, setNomeHabito] = useState('')
-  const [iconeHabito, setIconeHabito] = useState('⭐')
   const [metaHabito, setMetaHabito] = useState(3)
   const [copiado, setCopiado] = useState(false)
   const resumoHab = resumoSemana(dados.habitos, semana)
@@ -677,11 +676,11 @@ export default function App() {
     const texto = await arquivo.text()
     const importados = importarDados(texto)
     if (!importados) {
-      setAviso('❌ Arquivo inválido: não é um backup do Painel M-1000.')
+      setAviso('Arquivo inválido: não é um backup do Painel M-1000.')
       return
     }
     setDados(importados)
-    setAviso('✅ Backup importado com sucesso!')
+    setAviso('Backup importado com sucesso!')
   }
 
   return (
@@ -689,7 +688,7 @@ export default function App() {
       <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">
-            🎛️ Painel <span className="text-teal-600 dark:text-teal-400">M-1000</span>
+            Painel <span className="text-teal-600 dark:text-teal-400">M-1000</span>
           </h1>
           <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
             Suas tarefas, foco, hábitos, livros e dinheiro em um só lugar — salvo no navegador.
@@ -703,17 +702,17 @@ export default function App() {
             aria-pressed={tema === 'escuro'}
             aria-label={tema === 'escuro' ? 'Alternar para tema claro' : 'Alternar para tema escuro'}
           >
-            {tema === 'escuro' ? '☀️ Tema claro' : '🌙 Tema escuro'}
+            {tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}
           </button>
           <button
             type="button"
             className={botaoNeutro}
             onClick={() => baixarArquivo('painel-m1000-backup.json', exportarDados(dados), 'application/json')}
           >
-            ⬇️ Exportar backup
+            Exportar backup
           </button>
           <label className={`${botaoNeutro} cursor-pointer`}>
-            ⬆️ Importar backup
+            Importar backup
             <input
               type="file"
               accept="application/json,.json"
@@ -731,7 +730,7 @@ export default function App() {
               }
             }}
           >
-            🔄 Redefinir
+            Redefinir
           </button>
         </div>
       </header>
@@ -767,22 +766,22 @@ export default function App() {
         <section className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <CartaoStat
-              titulo="✅ Tarefas"
+              titulo="Tarefas"
               valor={`${resumoT.pendentes + resumoT.fazendo} abertas`}
               detalhe={`${resumoT.concluidas} concluídas (${resumoT.percentualConcluido}%) · ${resumoT.vencidas} vencidas`}
             />
             <CartaoStat
-              titulo="🍅 Foco hoje"
+              titulo="Foco hoje"
               valor={formatarDuracao(resumoFocoGeral.minutosHoje)}
               detalhe={`Meta: ${formatarDuracao(dados.metaFocoMinutos)} · sequência de ${resumoFocoGeral.sequenciaDias} dia(s)`}
             />
             <CartaoStat
-              titulo="🌱 Hábitos (7 dias)"
+              titulo="Hábitos (7 dias)"
               valor={`${percentualHab}%`}
               detalhe={`${resumoHab.marcados}/${resumoHab.possiveis} marcações nesta semana`}
             />
             <CartaoStat
-              titulo="💰 Saldo do mês"
+              titulo="Saldo do mês"
               valor={formatarReais(resumoFinAtual.saldoCentavos)}
               detalhe={`Entradas ${formatarReais(resumoFinAtual.entradasCentavos)} · Saídas ${formatarReais(resumoFinAtual.saidasCentavos)}`}
             />
@@ -791,13 +790,13 @@ export default function App() {
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cartao}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-bold">📌 Próximas tarefas</h2>
+                <h2 className="font-bold">Próximas tarefas</h2>
                 <button type="button" onClick={() => setAba('tarefas')} className="text-sm font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200">
                   Ver kanban →
                 </button>
               </div>
               {proximasTarefas.length === 0 ? (
-                <p className="text-sm text-neutral-600 dark:text-neutral-400">Nada pendente por aqui. 🎉</p>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400">Nada pendente por aqui.</p>
               ) : (
                 <ul className="grid gap-2">
                   {proximasTarefas.map((t) => (
@@ -806,7 +805,7 @@ export default function App() {
                       <span className={`rounded-full border px-2 py-0.5 text-xs ${CORES_PRIORIDADE[t.prioridade]}`}>{t.prioridade}</span>
                       {t.dataLimite && (
                         <span className={tarefaVencida(t, hojeChave) ? 'font-bold text-red-600 dark:text-red-300' : 'text-neutral-600 dark:text-neutral-400'}>
-                          {tarefaVencida(t, hojeChave) ? '⏰ ' : '📅 '}
+                          {tarefaVencida(t, hojeChave) ? 'Vencida · ' : ''}
                           {formatarData(t.dataLimite)}
                         </span>
                       )}
@@ -818,7 +817,7 @@ export default function App() {
 
             <div className={cartao}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-bold">🌱 Hábitos de hoje</h2>
+                <h2 className="font-bold">Hábitos de hoje</h2>
                 <button type="button" onClick={() => setAba('habitos')} className="text-sm font-semibold text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200">
                   Ver semana →
                 </button>
@@ -840,7 +839,7 @@ export default function App() {
                           : 'border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700'
                       }`}
                     >
-                      {h.icone} {h.nome} {feito ? '✓' : ''}
+                      {h.nome} {feito ? '✓' : ''}
                     </button>
                   )
                 })}
@@ -857,12 +856,12 @@ export default function App() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cartao}>
-              <h2 className="mb-1 font-bold">💰 Saldo dos últimos 6 meses</h2>
+              <h2 className="mb-1 font-bold">Saldo dos últimos 6 meses</h2>
               <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">Verde quando o mês fecha positivo, vermelho quando fecha negativo.</p>
               {graficoMeses(resumoFinGeral.porMes)}
             </div>
             <div className={cartao}>
-              <h2 className="mb-3 font-bold">📚 Biblioteca</h2>
+              <h2 className="mb-3 font-bold">Biblioteca</h2>
               <p className="text-sm text-neutral-700 dark:text-neutral-300">
                 {statsLivros.lidos} de {statsLivros.total} livros lidos · {statsLivros.favoritos} favoritos ·{' '}
                 {statsLivros.paginasLidas} páginas lidas
@@ -878,7 +877,7 @@ export default function App() {
                 <ul className="mt-4 grid gap-2">
                   {livrosAtrasados.map((l) => (
                     <li key={l.id} className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-200">
-                      ⏰ <strong>{l.titulo}</strong> está atrasado com {l.emprestadoPara} (era até{' '}
+                      <strong>{l.titulo}</strong> está atrasado com {l.emprestadoPara} (era até{' '}
                       {l.emprestimoAte ? formatarData(l.emprestimoAte) : '—'})
                     </li>
                   ))}
@@ -925,7 +924,7 @@ export default function App() {
             </label>
             <div className="flex items-end">
               <button type="submit" disabled={!tituloTarefa.trim()} className={botaoTeal}>
-                ➕ Adicionar tarefa
+                Adicionar tarefa
               </button>
             </div>
           </form>
@@ -984,7 +983,7 @@ export default function App() {
                 disabled={resumoT.concluidas === 0}
                 onClick={() => setDados((prev) => ({ ...prev, tarefas: apagarConcluidas(prev.tarefas) }))}
               >
-                🧹 Apagar concluídas ({resumoT.concluidas})
+                Apagar concluídas ({resumoT.concluidas})
               </button>
               <span className="text-sm text-neutral-600 dark:text-neutral-400">
                 {tarefasFiltradas.length} de {resumoT.total} · Alta {resumoT.porPrioridade.Alta} · Média {resumoT.porPrioridade.Media} · Baixa {resumoT.porPrioridade.Baixa}
@@ -1034,7 +1033,7 @@ export default function App() {
                           onClick={() => setDados((prev) => ({ ...prev, tarefas: removerTarefa(prev.tarefas, t.id) }))}
                           className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                         >
-                          🗑
+                          Excluir
                         </button>
                       </div>
                       {t.descricao && <p className="text-sm text-neutral-600 dark:text-neutral-400">{t.descricao}</p>}
@@ -1052,7 +1051,7 @@ export default function App() {
                         ))}
                         {t.dataLimite && (
                           <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tarefaVencida(t, hojeChave) ? 'bg-red-500/20 text-red-600 dark:text-red-300' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300'}`}>
-                            {tarefaVencida(t, hojeChave) ? '⏰ Vencida · ' : '📅 '}
+                            {tarefaVencida(t, hojeChave) ? 'Vencida · ' : ''}
                             {formatarData(t.dataLimite)}
                           </span>
                         )}
@@ -1078,7 +1077,7 @@ export default function App() {
                           onClick={() => setDados((prev) => ({ ...prev, tarefas: alternarConclusao(prev.tarefas, t.id) }))}
                           className={botaoNeutro}
                         >
-                          {t.status === 'concluida' ? '↩️ Reabrir' : '✔ Concluir'}
+                          {t.status === 'concluida' ? '↩ Reabrir' : '✔ Concluir'}
                         </button>
                       </div>
                     </article>
@@ -1094,12 +1093,12 @@ export default function App() {
         <section className="grid gap-4">
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={`${cartao} text-center`}>
-              <h2 className="font-bold">🍅 Pomodoro</h2>
+              <h2 className="font-bold">Pomodoro</h2>
               <p className={`mt-2 text-6xl font-extrabold tabular-nums ${rodando ? 'text-teal-700 dark:text-teal-300' : ''}`} aria-live="polite">
                 {formatarTempo(segundosLeft)}
               </p>
               <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                {rodando ? 'Foco! Nada de distrações. 💪' : 'Pronto para concentrar?'}
+                {rodando ? 'Foco! Nada de distrações.' : 'Pronto para concentrar?'}
               </p>
               <div className="mt-3 flex flex-wrap justify-center gap-2">
                 {[15, 25, 50].map((minutos) => (
@@ -1122,13 +1121,13 @@ export default function App() {
               </label>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={iniciarPausarTimer} className={botaoTeal}>
-                  {rodando ? '⏸ Pausar' : segundosLeft < minutosPlanejados * 60 ? '▶ Continuar' : '▶ Começar'}
+                  {rodando ? 'Pausar' : segundosLeft < minutosPlanejados * 60 ? 'Continuar' : 'Começar'}
                 </button>
                 <button type="button" onClick={concluirTimerAgora} disabled={!rodando && segundosLeft === minutosPlanejados * 60} className={botaoNeutro}>
                   ✔ Concluir e registrar
                 </button>
                 <button type="button" onClick={reiniciarTimer} className={botaoNeutro}>
-                  🔄 Reiniciar
+                  Reiniciar
                 </button>
               </div>
               {mensagemFoco && <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">{mensagemFoco}</p>}
@@ -1147,7 +1146,7 @@ export default function App() {
                     const meta = Math.round(Number(metaFocoTexto))
                     if (meta >= 1) {
                       setDados((prev) => ({ ...prev, metaFocoMinutos: meta }))
-                      setAviso(`🎯 Meta diária de foco definida em ${meta} min.`)
+                      setAviso(`Meta diária de foco definida em ${meta} min.`)
                     }
                   }}
                 >
@@ -1163,7 +1162,7 @@ export default function App() {
             </div>
 
             <div className={cartao}>
-              <h2 className="mb-3 font-bold">📊 Últimos 7 dias</h2>
+              <h2 className="mb-3 font-bold">Últimos 7 dias</h2>
               <div className="flex h-36 items-end gap-2" role="img" aria-label="Minutos de foco por dia nos últimos 7 dias">
                 {focoSemana.map((dia) => (
                   <div key={dia.chave} className="flex flex-1 flex-col items-center gap-1">
@@ -1203,7 +1202,7 @@ export default function App() {
                     sessoesFoco: registrarSessao(prev.sessoesFoco, { data: dataManual, minutos, rotulo: rotuloManual }, novoId('foco')),
                   }))
                   setRotuloManual('')
-                  setMensagemFoco(`✅ Sessão manual de ${minutos} min registrada.`)
+                  setMensagemFoco(`Sessão manual de ${minutos} min registrada.`)
                 }}
               >
                 <label>
@@ -1219,7 +1218,7 @@ export default function App() {
                   <input type="number" min={1} value={minutosManual} onChange={(e) => setMinutosManual(e.target.value)} className={campo} />
                 </label>
                 <button type="submit" className={`${botaoTeal} sm:col-span-3`}>
-                  ➕ Registrar sessão manualmente
+                  Registrar sessão manualmente
                 </button>
               </form>
             </div>
@@ -1228,18 +1227,18 @@ export default function App() {
           <div className={cartao}>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold">
-                🗂 Histórico <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({resumoFocoGeral.totalSessoes} sessões)</span>
+                Histórico <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({resumoFocoGeral.totalSessoes} sessões)</span>
               </h2>
               <button
                 type="button"
                 className={botaoNeutro}
                 onClick={() => baixarArquivo('sessoes-foco.csv', exportarCsvSessoes(dados.sessoesFoco), 'text/csv;charset=utf-8')}
               >
-                ⬇️ Exportar CSV
+                Exportar CSV
               </button>
             </div>
             {dados.sessoesFoco.length === 0 ? (
-              <p className="text-sm text-neutral-600 dark:text-neutral-400">Nenhuma sessão registrada ainda. Complete um pomodoro! 🍅</p>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400">Nenhuma sessão registrada ainda. Complete um pomodoro!</p>
             ) : (
               <ul className="grid gap-2">
                 {dados.sessoesFoco.slice(0, 12).map((sessao) => (
@@ -1254,7 +1253,7 @@ export default function App() {
                       onClick={() => setDados((prev) => ({ ...prev, sessoesFoco: removerSessao(prev.sessoesFoco, sessao.id) }))}
                       className="ml-auto text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                     >
-                      🗑
+                      Excluir
                     </button>
                   </li>
                 ))}
@@ -1271,19 +1270,14 @@ export default function App() {
             onSubmit={(e: FormEvent) => {
               e.preventDefault()
               if (!nomeHabito.trim()) return
-              setDados((prev) => ({ ...prev, habitos: adicionarHabito(prev.habitos, nomeHabito, iconeHabito, metaHabito, novoId('habito')) }))
+              setDados((prev) => ({ ...prev, habitos: adicionarHabito(prev.habitos, nomeHabito, metaHabito, novoId('habito')) }))
               setNomeHabito('')
-              setIconeHabito('⭐')
               setMetaHabito(3)
             }}
           >
-            <label className="sm:col-span-2">
+            <label className="sm:col-span-3">
               <span className={rotulo}>Nome do hábito</span>
               <input value={nomeHabito} onChange={(e) => setNomeHabito(e.target.value)} placeholder="Ex.: Meditar 10 min" className={campo} />
-            </label>
-            <label>
-              <span className={rotulo}>Ícone (emoji)</span>
-              <input value={iconeHabito} onChange={(e) => setIconeHabito(e.target.value)} maxLength={4} className={campo} />
             </label>
             <label>
               <span className={rotulo}>Meta semanal</span>
@@ -1296,7 +1290,7 @@ export default function App() {
               </select>
             </label>
             <button type="submit" disabled={!nomeHabito.trim()} className={`${botaoTeal} sm:col-span-4`}>
-              ➕ Adicionar hábito
+              Adicionar hábito
             </button>
           </form>
 
@@ -1309,14 +1303,14 @@ export default function App() {
               ✔ Marcar hoje em todos
             </button>
             <button type="button" className={botaoNeutro} onClick={() => void copiarResumoHabitos()}>
-              {copiado ? '✅ Copiado!' : '📋 Copiar resumo da semana'}
+              {copiado ? 'Copiado!' : 'Copiar resumo da semana'}
             </button>
             <button
               type="button"
               className={botaoNeutro}
               onClick={() => setDados((prev) => ({ ...prev, habitos: limparJanela(prev.habitos, semana) }))}
             >
-              🧹 Limpar esta semana
+              Limpar esta semana
             </button>
             <span className="text-sm text-neutral-600 dark:text-neutral-400">
               {resumoHab.marcados}/{resumoHab.possiveis} marcações ({percentualHab}%)
@@ -1331,11 +1325,11 @@ export default function App() {
                 <article key={habito.id} className={cartao}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="font-bold">
-                      {habito.icone} {habito.nome}
+                      {habito.nome}
                     </h3>
                     <div className="flex items-center gap-2 text-xs">
                       <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-1 font-semibold text-orange-700 dark:text-orange-300">
-                        🔥 {sequenciaAtual(habito, hoje)} dia(s)
+                        {sequenciaAtual(habito, hoje)} dia(s)
                       </span>
                       <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-1 font-semibold text-teal-700 dark:text-teal-300">
                         recorde: {maiorSequencia(habito)}
@@ -1362,7 +1356,7 @@ export default function App() {
                         onClick={() => setDados((prev) => ({ ...prev, habitos: removerHabito(prev.habitos, habito.id) }))}
                         className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                       >
-                        🗑
+                        Excluir
                       </button>
                     </div>
                   </div>
@@ -1406,13 +1400,13 @@ export default function App() {
             })}
             {dados.habitos.length === 0 && (
               <p className="rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
-                Nenhum hábito ainda — adicione o primeiro acima. 🌱
+                Nenhum hábito ainda — adicione o primeiro acima.
               </p>
             )}
           </div>
 
           <div className={cartao}>
-            <h2 className="mb-1 font-bold">🗓️ Heatmap do mês</h2>
+            <h2 className="mb-1 font-bold">Heatmap do mês</h2>
             <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">
               Intensidade conforme quantos hábitos foram marcados em cada dia.
             </p>
@@ -1446,19 +1440,19 @@ export default function App() {
       {aba === 'biblioteca' && (
         <section className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <CartaoStat titulo="📚 Livros" valor={`${statsLivros.lidos}/${statsLivros.total}`} detalhe={`${statsLivros.naoLidos} na fila de leitura`} />
-            <CartaoStat titulo="⭐ Nota média" valor={statsLivros.notaMedia ? statsLivros.notaMedia.toFixed(1).replace('.', ',') : '—'} detalhe={`${statsLivros.favoritos} favoritos ♥`} />
-            <CartaoStat titulo="📄 Páginas lidas" valor={String(statsLivros.paginasLidas)} detalhe="Somando os livros concluídos" />
+            <CartaoStat titulo="Livros" valor={`${statsLivros.lidos}/${statsLivros.total}`} detalhe={`${statsLivros.naoLidos} na fila de leitura`} />
+            <CartaoStat titulo="★ Nota média" valor={statsLivros.notaMedia ? statsLivros.notaMedia.toFixed(1).replace('.', ',') : '—'} detalhe={`${statsLivros.favoritos} favoritos ♥`} />
+            <CartaoStat titulo="Páginas lidas" valor={String(statsLivros.paginasLidas)} detalhe="Somando os livros concluídos" />
             <CartaoStat
-              titulo="⏰ Empréstimos"
+              titulo="Empréstimos"
               valor={`${statsLivros.emprestados} ativo(s)`}
-              detalhe={statsLivros.atrasados > 0 ? `${statsLivros.atrasados} atrasado(s)!` : 'nenhum atrasado 🎉'}
+              detalhe={statsLivros.atrasados > 0 ? `${statsLivros.atrasados} atrasado(s)!` : 'nenhum atrasado'}
             />
           </div>
 
           <div className={cartao}>
             <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-bold">🎯 Meta de leitura</h2>
+              <h2 className="font-bold">Meta de leitura</h2>
               <form
                 className="flex items-end gap-2"
                 onSubmit={(e: FormEvent<HTMLFormElement>) => {
@@ -1559,7 +1553,7 @@ export default function App() {
             </label>
             <div className="flex items-end">
               <button type="submit" disabled={!tituloLivro.trim() || !autorLivro.trim()} className={botaoTeal}>
-                ➕ Adicionar livro
+                Adicionar livro
               </button>
             </div>
           </form>
@@ -1616,7 +1610,7 @@ export default function App() {
 
           {livrosFiltrados.length === 0 ? (
             <p className="rounded-xl border border-dashed border-neutral-200 dark:border-neutral-800 p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
-              Nenhum livro com esses filtros. 📭
+              Nenhum livro com esses filtros.
             </p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -1643,10 +1637,10 @@ export default function App() {
       {aba === 'financas' && (
         <section className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <CartaoStat titulo="💰 Saldo" valor={formatarReais(resumoFinMes.saldoCentavos)} detalhe={`Mês ${mesFiltroFin || '—'} · ${resumoFinMes.totalTransacoes} lançamentos`} />
-            <CartaoStat titulo="⬆️ Entradas" valor={formatarReais(resumoFinMes.entradasCentavos)} detalhe="No mês selecionado" />
-            <CartaoStat titulo="⬇️ Saídas" valor={formatarReais(resumoFinMes.saidasCentavos)} detalhe="No mês selecionado" />
-            <CartaoStat titulo="🏦 Saldo geral" valor={formatarReais(resumoFinGeral.saldoCentavos)} detalhe="Todas as transações" />
+            <CartaoStat titulo="Saldo" valor={formatarReais(resumoFinMes.saldoCentavos)} detalhe={`Mês ${mesFiltroFin || '—'} · ${resumoFinMes.totalTransacoes} lançamentos`} />
+            <CartaoStat titulo="Entradas" valor={formatarReais(resumoFinMes.entradasCentavos)} detalhe="No mês selecionado" />
+            <CartaoStat titulo="Saídas" valor={formatarReais(resumoFinMes.saidasCentavos)} detalhe="No mês selecionado" />
+            <CartaoStat titulo="Saldo geral" valor={formatarReais(resumoFinGeral.saldoCentavos)} detalhe="Todas as transações" />
           </div>
 
           <GraficoDespesasPorCategoria
@@ -1685,7 +1679,7 @@ export default function App() {
             </label>
             <div className="flex flex-wrap items-end gap-2 lg:col-span-5">
               <button type="submit" className={botaoTeal}>
-                {editandoId ? '💾 Salvar edição' : '➕ Adicionar transação'}
+                {editandoId ? 'Salvar edição' : 'Adicionar transação'}
               </button>
               {editandoId && (
                 <button
@@ -1737,7 +1731,7 @@ export default function App() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cartao}>
-              <h2 className="mb-3 font-bold">🏷️ Por categoria{mesFiltroFin ? ` (${mesFiltroFin})` : ''}</h2>
+              <h2 className="mb-3 font-bold">Por categoria{mesFiltroFin ? ` (${mesFiltroFin})` : ''}</h2>
               {resumoFinMes.porCategoria.length === 0 ? (
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">Sem transações neste mês.</p>
               ) : (
@@ -1757,7 +1751,7 @@ export default function App() {
                           <Barra percentual={(c.saidasCentavos / maiorSaida) * 100} classe="bg-red-500" />
                         </div>
                         <p className="mt-0.5 text-xs text-neutral-500">
-                          ⬆️ {formatarReais(c.entradasCentavos)} · ⬇️ {formatarReais(c.saidasCentavos)}
+                          + {formatarReais(c.entradasCentavos)} · − {formatarReais(c.saidasCentavos)}
                         </p>
                       </li>
                     )
@@ -1766,7 +1760,7 @@ export default function App() {
               )}
             </div>
             <div className={cartao}>
-              <h2 className="mb-1 font-bold">📈 Saldo mensal (6 meses)</h2>
+              <h2 className="mb-1 font-bold">Saldo mensal (6 meses)</h2>
               <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400">Clique numa barra para filtrar aquele mês.</p>
               <div className="flex h-32 items-end gap-2">
                 {resumoFinGeral.porMes.map((m) => {
@@ -1795,7 +1789,7 @@ export default function App() {
 
           <div className={cartao}>
             <h2 className="mb-3 font-bold">
-              🧾 Transações <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({transacoesFiltradas.length})</span>
+              Transações <span className="text-sm font-normal text-neutral-600 dark:text-neutral-400">({transacoesFiltradas.length})</span>
             </h2>
             {transacoesFiltradas.length === 0 ? (
               <p className="text-sm text-neutral-600 dark:text-neutral-400">Nenhuma transação com esses filtros.</p>
@@ -1804,7 +1798,7 @@ export default function App() {
                 {transacoesFiltradas.map((tx) => (
                   <li key={tx.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-100 dark:bg-neutral-800/60 px-3 py-2 text-sm">
                     <span className={tx.tipo === 'entrada' ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-300'} aria-hidden>
-                      {tx.tipo === 'entrada' ? '⬆️' : '⬇️'}
+                      {tx.tipo === 'entrada' ? '+' : '−'}
                     </span>
                     <span className="font-semibold">{tx.descricao}</span>
                     <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-xs text-neutral-700 dark:text-neutral-300">{tx.categoria}</span>
@@ -1814,7 +1808,7 @@ export default function App() {
                       {formatarReais(tx.valorCentavos)}
                     </span>
                     <button type="button" onClick={() => editarTransacao(tx)} className="text-teal-700 dark:text-teal-300 hover:text-teal-800 dark:hover:text-teal-200" aria-label={`Editar ${tx.descricao}`}>
-                      ✏️
+                      Editar
                     </button>
                     <button
                       type="button"
@@ -1822,7 +1816,7 @@ export default function App() {
                       onClick={() => setDados((prev) => ({ ...prev, transacoes: removerTransacao(prev.transacoes, tx.id) }))}
                       className="text-neutral-500 hover:text-red-600 dark:hover:text-red-300"
                     >
-                      🗑
+                      Excluir
                     </button>
                   </li>
                 ))}

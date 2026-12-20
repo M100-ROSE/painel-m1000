@@ -1,7 +1,6 @@
 export interface Habito {
   id: string
   nome: string
-  icone: string
   /** Meta semanal: quantos dias por semana (1–7) */
   metaSemanal: number
   /** Chaves 'yyyy-mm-dd' marcadas */
@@ -9,12 +8,12 @@ export interface Habito {
 }
 
 export const HABITOS_INICIAIS: Habito[] = [
-  { id: 'estudar-fisica', nome: 'Estudar física', icone: '⚛️', metaSemanal: 5, registros: {} },
-  { id: 'ler-astronomia', nome: 'Ler sobre astronomia', icone: '🔭', metaSemanal: 4, registros: {} },
-  { id: 'programar', nome: 'Programar algo novo', icone: '💻', metaSemanal: 6, registros: {} },
-  { id: 'praticar-musica', nome: 'Praticar música', icone: '🎵', metaSemanal: 3, registros: {} },
-  { id: 'exercicio', nome: 'Se exercitar', icone: '🏃', metaSemanal: 4, registros: {} },
-  { id: 'dormir-cedo', nome: 'Dormir até 22h', icone: '🌙', metaSemanal: 5, registros: {} },
+  { id: 'estudar-fisica', nome: 'Estudar física', metaSemanal: 5, registros: {} },
+  { id: 'ler-astronomia', nome: 'Ler sobre astronomia', metaSemanal: 4, registros: {} },
+  { id: 'programar', nome: 'Programar algo novo', metaSemanal: 6, registros: {} },
+  { id: 'praticar-musica', nome: 'Praticar música', metaSemanal: 3, registros: {} },
+  { id: 'exercicio', nome: 'Se exercitar', metaSemanal: 4, registros: {} },
+  { id: 'dormir-cedo', nome: 'Dormir até 22h', metaSemanal: 5, registros: {} },
 ]
 
 /** Chave 'yyyy-mm-dd' a partir de uma data local. */
@@ -84,14 +83,13 @@ export function sequenciaAtual(habito: Habito, hoje: Date): number {
 export function adicionarHabito(
   habitos: Habito[],
   nome: string,
-  icone: string,
   metaSemanal: number,
   id: string,
 ): Habito[] {
   const limpo = nome.trim()
   if (!limpo) return habitos
   const meta = Math.min(7, Math.max(1, Math.round(metaSemanal) || 1))
-  return [...habitos, { id, nome: limpo, icone: icone.trim() || '⭐', metaSemanal: meta, registros: {} }]
+  return [...habitos, { id, nome: limpo, metaSemanal: meta, registros: {} }]
 }
 
 export function removerHabito(habitos: Habito[], id: string): Habito[] {
@@ -177,12 +175,12 @@ export function nivelIntensidade(total: number, maximo: number): 0 | 1 | 2 | 3 |
 
 /** Texto de resumo da semana, pronto para copiar e colar onde quiser. */
 export function textoResumoSemana(habitos: Habito[], janela: string[], hoje: Date): string {
-  const linhas = ['🌱 Hábitos da Semana (M-1000)']
+  const linhas = ['Hábitos da Semana (M-1000)']
   for (const habito of habitos) {
     const feitos = frequenciaNaJanela(habito, janela)
     const pct = percentualMeta(habito, janela)
     linhas.push(
-      `${habito.icone} ${habito.nome}: ${feitos}/${habito.metaSemanal} (${pct}%) · sequência ${sequenciaAtual(habito, hoje)} dia(s)`,
+      `${habito.nome}: ${feitos}/${habito.metaSemanal} (${pct}%) · sequência ${sequenciaAtual(habito, hoje)} dia(s)`,
     )
   }
   const resumo = resumoSemana(habitos, janela)
