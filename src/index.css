@@ -5,11 +5,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", Arial, sans-serif;
+  --font-display: "Syne", "Arial Black", sans-serif;
 }
 
 :root {
   color-scheme: light;
+  --bg: #0c0c0c;
+  --text: #f4f2ec;
+  --accent: #ffc61a;
+  --border: #262626;
+  --titulo: "Syne", "Arial Black", sans-serif;
+  --corpo: "Space Grotesk", Arial, sans-serif;
+  --margem: clamp(1.25rem, 6vw, 7rem);
 }
 
 .dark {
@@ -17,5 +25,7 @@
 }
 
 body {
-  @apply bg-neutral-100 text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--corpo);
 }
